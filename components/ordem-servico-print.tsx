@@ -120,11 +120,14 @@ export function OrdemServicoPrint({ ordemServico, itens, fotos, assinaturas, onC
             useCORS: true,
             allowTaint: true,
             logging: false,
+            backgroundColor: "#ffffff", // JPEG não tem transparência
           })
 
-          const imgData = canvas.toDataURL("image/png")
-          const pdf = new jsPDF("p", "mm", "a4")
-          pdf.addImage(imgData, "PNG", 0, 0, 210, 297)
+          // JPEG de alta qualidade: as fotos da OS em PNG deixavam o PDF com 20–30 MB.
+          // Mantém a mesma resolução (scale 2) e o mesmo tempo de espera da renderização.
+          const imgData = canvas.toDataURL("image/jpeg", 0.85)
+          const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true })
+          pdf.addImage(imgData, "JPEG", 0, 0, 210, 297, undefined, "FAST")
           pdf.setProperties({ title: `OS_${ordemServico.numero}` })
 
           const pdfBlob = pdf.output("blob")

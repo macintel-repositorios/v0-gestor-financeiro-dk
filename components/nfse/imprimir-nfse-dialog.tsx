@@ -168,23 +168,26 @@ export function ImprimirNfseDialog({ open, onOpenChange, notaId, comBoleto = fal
             useCORS: true,
             allowTaint: true,
             logging: false,
+            backgroundColor: "#ffffff", // JPEG não tem transparência
           })
 
-          const imgData = canvas.toDataURL("image/png")
-          const pdf = new jsPDF("p", "mm", "a4")
+          // JPEG de alta qualidade (era PNG): reduz muito o tamanho para envio por e-mail
+          const imgData = canvas.toDataURL("image/jpeg", 0.9)
+          const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true })
           const imgWidth = 210
           const pageHeight = 295
           const imgHeight = (canvas.height * imgWidth) / canvas.width
           let heightLeft = imgHeight
           let position = 0
 
-          pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight)
+          // alias: a mesma imagem é reaproveitada nas páginas seguintes (antes era gravada de novo em cada página)
+          pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, "nfse", "FAST")
           heightLeft -= pageHeight
 
           while (heightLeft >= 0) {
             position = heightLeft - imgHeight
             pdf.addPage()
-            pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight)
+            pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, "nfse", "FAST")
             heightLeft -= pageHeight
           }
 
