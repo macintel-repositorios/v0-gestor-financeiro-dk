@@ -64,7 +64,6 @@ export function VisualizarBoletosDialog({ open, onOpenChange, numeroBase }: Visu
   const [boletos, setBoletos] = useState<Boleto[]>([])
   const [loading, setLoading] = useState(false)
   const [printingAll, setPrintingAll] = useState(false)
-  const [enviandoAsaasId, setEnviandoAsaasId] = useState<number | null>(null)
   const [enviandoInterId, setEnviandoInterId] = useState<number | null>(null)
   const { toast } = useToast()
 
@@ -73,42 +72,7 @@ export function VisualizarBoletosDialog({ open, onOpenChange, numeroBase }: Visu
     return numStr.replace(/-\d+$/, "")
   }
 
-  const handleEnviarAsaas = async (boleto: Boleto) => {
-    if (!confirm(`Enviar boleto ${boleto.numero} para o Asaas?\n\nIsso irá gerar o código de barras e linha digitável.`)) {
-      return
-    }
 
-    try {
-      setEnviandoAsaasId(boleto.id)
-      const response = await fetch(`/api/boletos/${boleto.id}/enviar-asaas`, {
-        method: "POST",
-      })
-      const result = await response.json()
-
-      if (result.success) {
-        toast({
-          title: "Boleto enviado",
-          description: `Boleto ${boleto.numero} enviado ao Asaas com sucesso!`,
-        })
-        loadBoletos()
-      } else {
-        toast({
-          title: "Erro ao enviar",
-          description: result.message || "Erro ao enviar boleto ao Asaas",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      console.error("Erro ao enviar boleto ao Asaas:", error)
-      toast({
-        title: "Erro",
-        description: "Erro ao enviar boleto ao Asaas",
-        variant: "destructive",
-      })
-    } finally {
-      setEnviandoAsaasId(null)
-    }
-  }
 
   const handleEnviarInter = async (boleto: Boleto) => {
     if (!confirm(`Emitir boleto ${boleto.numero} diretamente no Banco Inter (PJ)?\n\nIsso irá gerar a cobrança direta na sua conta do Banco Inter.`)) {
@@ -555,21 +519,7 @@ export function VisualizarBoletosDialog({ open, onOpenChange, numeroBase }: Visu
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        disabled={enviandoAsaasId === boleto.id}
-                                        onClick={() => handleEnviarAsaas(boleto)}
-                                        className="text-xs text-teal-600 dark:text-teal-400 hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/30 border-teal-200 dark:border-teal-900/50 bg-card w-full justify-start h-8"
-                                      >
-                                        {enviandoAsaasId === boleto.id ? (
-                                          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                                        ) : (
-                                          <Send className="h-3.5 w-3.5 mr-1.5" />
-                                        )}
-                                        Enviar para Asaas
-                                      </Button>
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={enviandoInterId === boleto.id || enviandoAsaasId === boleto.id}
+                                        disabled={enviandoInterId === boleto.id}
                                         onClick={() => handleEnviarInter(boleto)}
                                         className="text-xs text-orange-600 dark:text-orange-400 hover:text-orange-700 hover:bg-orange-50 dark:hover:bg-orange-950/30 border-orange-200 dark:border-orange-900/50 bg-card w-full justify-start h-8"
                                       >

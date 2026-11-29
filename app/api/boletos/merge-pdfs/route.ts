@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     console.log(`[merge-pdfs] Starting merge of ${urls.length} PDFs`)
 
-    // Fetch PDFs in batches of 3 to avoid overwhelming the Asaas server
+    // Fetch PDFs in batches of 3 to avoid overwhelming the remote server
     // URLs relativas (ex.: /api/boletos/{id}/pdf-inter) são resolvidas na própria origem
     const validUrls = urls
       .filter((u: string) => u && (u.startsWith("http") || u.startsWith("/api/boletos/")))

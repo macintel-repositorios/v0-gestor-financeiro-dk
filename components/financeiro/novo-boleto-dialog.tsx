@@ -766,7 +766,7 @@ export function NovoBoletoDialog({ open, onOpenChange, notaFiscal, onSuccess }: 
                 <p className="text-xs text-muted-foreground">
                   {descricaoBoletoCustom
                     ? "Descricao preenchida a partir da nota fiscal (editavel)"
-                    : "Esta descricao sera enviada automaticamente ao Asaas"}
+                    : "Esta descricao sera enviada automaticamente ao Banco Inter"}
                 </p>
               </div>
             )}

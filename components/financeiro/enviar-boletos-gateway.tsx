@@ -6,10 +6,10 @@ import { Building2, Loader2, Send } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { boletoEnviado, esperar, INTERVALO_ENVIO_INTER_MS } from "@/lib/boleto-gateway"
 
-type Gateway = "inter" | "asaas"
+type Gateway = "inter"
 
 /**
- * Botões "Enviar Inter" e "Enviar Asaas" para os boletos de uma nota.
+ * Botão "Enviar Inter" para os boletos de uma nota (o Asaas foi desativado).
  * Envia um boleto por vez e só os que ainda não estão em nenhum gateway (sem duplicidade).
  */
 export function EnviarBoletosGatewayButtons({ boletos, onEnviado }: { boletos: any[]; onEnviado?: () => void }) {
@@ -20,13 +20,13 @@ export function EnviarBoletosGatewayButtons({ boletos, onEnviado }: { boletos: a
   if (pendentes.length === 0) return null
 
   const enviar = async (gateway: Gateway) => {
-    const nome = gateway === "inter" ? "Banco Inter" : "Asaas"
+    const nome = "Banco Inter"
     setEnviando(gateway)
     try {
       let successCount = 0
       let ultimoErro = ""
       for (const b of pendentes) {
-        const res = await fetch(`/api/boletos/${b.id}/${gateway === "inter" ? "enviar-inter" : "enviar-asaas"}`, {
+        const res = await fetch(`/api/boletos/${b.id}/enviar-inter`, {
           method: "POST",
         })
         const result = await res.json()
@@ -66,16 +66,6 @@ export function EnviarBoletosGatewayButtons({ boletos, onEnviado }: { boletos: a
       >
         {enviando === "inter" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Building2 className="h-4 w-4 mr-1" />}
         Enviar Inter
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={!!enviando}
-        onClick={() => enviar("asaas")}
-        className="text-teal-400 border-teal-900/50 hover:bg-teal-950/20 bg-background"
-      >
-        {enviando === "asaas" ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Send className="h-4 w-4 mr-1" />}
-        Enviar Asaas
       </Button>
     </>
   )

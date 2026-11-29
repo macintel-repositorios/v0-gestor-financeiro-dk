@@ -797,9 +797,9 @@ export default function ContratosPage() {
         description: "O processo de geração sequencial dos boletos locais terminou."
       })
       loadContratos()
-    } else if (batchTab === "inter" || batchTab === "asaas") {
-      // Inter e Asaas compartilham a mesma lógica: boleto local ainda não enviado a nenhum gateway (evita duplicidade entre gateways)
-      const gatewayNome = batchTab === "inter" ? "Banco Inter" : "Asaas"
+    } else if (batchTab === "inter") {
+      // Boleto local ainda não enviado a nenhum gateway (boletos antigos do Asaas não são reenviados)
+      const gatewayNome = "Banco Inter"
       if (batchAsaasSelecionados.length === 0) {
         toast({
           title: "Atenção",
@@ -841,7 +841,7 @@ export default function ContratosPage() {
             continue
           }
 
-          const response = await fetch(`/api/boletos/${boleto.id}/${batchTab === "inter" ? "enviar-inter" : "enviar-asaas"}`, {
+          const response = await fetch(`/api/boletos/${boleto.id}/enviar-inter`, {
             method: "POST"
           })
 
@@ -2065,10 +2065,10 @@ export default function ContratosPage() {
           <SheetHeader className="p-6 border-b border-border bg-muted/20">
             <SheetTitle className="flex items-center gap-2">
               <FileCheck className="h-5 w-5 text-emerald-600" />
-              Lote Financeiro (NFS-e, Boletos, Inter e Asaas)
+              Lote Financeiro (NFS-e, Boletos e Banco Inter)
             </SheetTitle>
             <SheetDescription>
-              Gerencie a emissão de notas, geração de boletos locais e registro no Banco Inter ou Asaas em lote para os contratos ativos.
+              Gerencie a emissão de notas, geração de boletos locais e registro no Banco Inter em lote para os contratos ativos.
             </SheetDescription>
           </SheetHeader>
 
@@ -2081,7 +2081,6 @@ export default function ContratosPage() {
                     {batchTab === "nfse" && "Emitindo NFS-e em Lote..."}
                     {batchTab === "boletos" && "Gerando Boletos em Lote..."}
                     {batchTab === "inter" && "Enviando ao Banco Inter..."}
-                    {batchTab === "asaas" && "Sincronizando com Asaas..."}
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">Por favor, não feche este painel enquanto a operação é executada.</p>
                 </div>
@@ -2105,7 +2104,7 @@ export default function ContratosPage() {
                             <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
                             {batchTab === "nfse" && "Emitindo..."}
                             {batchTab === "boletos" && "Gerando..."}
-                            {(batchTab === "inter" || batchTab === "asaas") && "Enviando..."}
+                            {batchTab === "inter" && "Enviando..."}
                           </span>
                         )}
                         {prog === 'success' && <span className="text-green-500 font-semibold flex items-center"><CheckCircle className="h-3.5 w-3.5 mr-1" /> Sucesso</span>}
@@ -2195,11 +2194,10 @@ export default function ContratosPage() {
               {/* TABS CONTAINER */}
               <Tabs value={batchTab} onValueChange={(v) => setBatchTab(v)} className="flex-1 flex flex-col overflow-hidden">
                 <div className="px-6 pt-3 border-b border-border bg-muted/10">
-                  <TabsList className="grid grid-cols-4 bg-muted/40 p-1 h-9 rounded-lg">
+                  <TabsList className="grid grid-cols-3 bg-muted/40 p-1 h-9 rounded-lg">
                     <TabsTrigger value="nfse" className="text-xs rounded-md">1. NFS-e</TabsTrigger>
                     <TabsTrigger value="boletos" className="text-xs rounded-md">2. Boletos</TabsTrigger>
                     <TabsTrigger value="inter" className="text-xs rounded-md">3. Inter</TabsTrigger>
-                    <TabsTrigger value="asaas" className="text-xs rounded-md">4. Asaas</TabsTrigger>
                   </TabsList>
                 </div>
 
@@ -2464,8 +2462,8 @@ export default function ContratosPage() {
                       )
                     }
 
-                    if (batchTab === "inter" || batchTab === "asaas") {
-                      const gatewayNome = batchTab === "inter" ? "Banco Inter" : "Asaas"
+                    if (batchTab === "inter") {
+                      const gatewayNome = "Banco Inter"
                       // Elegíveis: boleto existe e ainda não foi enviado a nenhum gateway
                       const elegiveis = contratosAtivos.filter((c) => {
                         const chave = `${c.numero}|${mesRef}`
@@ -2582,7 +2580,7 @@ export default function ContratosPage() {
 
                           {jaSincronizados.length > 0 && (
                             <div className="space-y-2 pt-2">
-                              <Label className="text-xs font-semibold text-green-600 dark:text-green-400">Já Enviados ao Inter/Asaas ({jaSincronizados.length})</Label>
+                              <Label className="text-xs font-semibold text-green-600 dark:text-green-400">Já Enviados ao banco ({jaSincronizados.length})</Label>
                               <div className="border border-border rounded-xl divide-y divide-border/50 bg-muted/10 max-h-[140px] overflow-y-auto">
                                 {jaSincronizados.map((c) => {
                                   const nota = notasEmitidasContrato[`${c.numero}|${mesRef}`]
@@ -2658,17 +2656,6 @@ export default function ContratosPage() {
                   >
                     <Building2 className="h-4 w-4 mr-2" />
                     Enviar {batchAsaasSelecionados.length} ao Inter
-                  </Button>
-                )}
-
-                {batchTab === "asaas" && (
-                  <Button
-                    onClick={handleExecutarBatch}
-                    disabled={batchAsaasSelecionados.length === 0}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl"
-                  >
-                    <TrendingUp className="h-4 w-4 mr-2" />
-                    Enviar {batchAsaasSelecionados.length} ao Asaas
                   </Button>
                 )}
               </div>

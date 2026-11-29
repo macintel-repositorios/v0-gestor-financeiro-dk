@@ -14,7 +14,6 @@ import {
   Car,
   FileText,
   Database,
-  CreditCard,
   FileCheck,
   Package,
   Building2,
@@ -27,7 +26,6 @@ import { VisitasTab } from "@/components/configuracoes/visitas-tab"
 import { ValorKmTab } from "@/components/configuracoes/valor-km-tab"
 import { TermosTab } from "@/components/configuracoes/termos-tab"
 import { BackupTab } from "@/components/configuracoes/backup-tab"
-import { AsaasTab } from "@/components/configuracoes/asaas-tab"
 import { InterTab } from "@/components/configuracoes/inter-tab"
 import { NfseTab } from "@/components/configuracoes/nfse-tab"
 import { NfeTab } from "@/components/configuracoes/nfe-tab"
@@ -155,13 +153,6 @@ export default function ConfiguracoesPage() {
                     Backup
                   </TabsTrigger>
                   <TabsTrigger
-                    value="asaas"
-                    className="flex items-center gap-2 px-4 py-2 text-xs font-semibold data-[state=active]:bg-cyan-500/15 data-[state=active]:text-cyan-400 text-muted-foreground hover:text-foreground transition-all rounded-lg border border-border/40 data-[state=active]:border-cyan-500/30"
-                  >
-                    <CreditCard className="h-4 w-4" />
-                    Asaas
-                  </TabsTrigger>
-                  <TabsTrigger
                     value="inter"
                     className="flex items-center gap-2 px-4 py-2 text-xs font-semibold data-[state=active]:bg-orange-500/15 data-[state=active]:text-orange-400 text-muted-foreground hover:text-foreground transition-all rounded-lg border border-border/40 data-[state=active]:border-orange-500/30"
                   >
@@ -245,13 +236,6 @@ export default function ConfiguracoesPage() {
                     <span>Backup</span>
                   </TabsTrigger>
                   <TabsTrigger
-                    value="asaas"
-                    className="flex flex-col items-center gap-1 py-2 text-[9px] data-[state=active]:bg-cyan-500/15 data-[state=active]:text-cyan-400 text-muted-foreground hover:text-foreground rounded-lg"
-                  >
-                    <CreditCard className="h-4 w-4" />
-                    <span>Asaas</span>
-                  </TabsTrigger>
-                  <TabsTrigger
                     value="inter"
                     className="flex flex-col items-center gap-1 py-2 text-[9px] data-[state=active]:bg-orange-500/15 data-[state=active]:text-orange-400 text-muted-foreground hover:text-foreground rounded-lg"
                   >
@@ -306,10 +290,6 @@ export default function ConfiguracoesPage() {
 
                 <TabsContent value="backup" className="mt-0">
                   <BackupTab />
-                </TabsContent>
-
-                <TabsContent value="asaas" className="mt-0">
-                  <AsaasTab />
                 </TabsContent>
 
                 <TabsContent value="inter" className="mt-0">

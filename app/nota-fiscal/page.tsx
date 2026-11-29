@@ -153,7 +153,7 @@ export default function NotaFiscalPage() {
   const [visualizarBoletosNumero, setVisualizarBoletosNumero] = useState("")
   const [boletoStatusMap, setBoletoStatusMap] = useState<Record<string, { temBoleto: boolean; enviado?: boolean; enviadoAsaas: boolean; enviadoInter?: boolean; aguardandoPagamento: boolean }>>({})
   const [enviandoAsaasNota, setEnviandoAsaasNota] = useState<string | null>(null)
-  const [enviandoGateway, setEnviandoGateway] = useState<"asaas" | "inter" | null>(null)
+  const [enviandoGateway, setEnviandoGateway] = useState<"inter" | null>(null)
 
   const { toast } = useToast()
 
@@ -337,8 +337,9 @@ export default function NotaFiscalPage() {
     }
   }
 
-  const handleEnviarAsaasPorNota = async (numeroNota: string, gateway: "asaas" | "inter" = "asaas") => {
-    const gatewayNome = gateway === "inter" ? "Banco Inter" : "Asaas"
+  // Envio dos boletos da nota ao Banco Inter (o Asaas foi desativado; boletos antigos do Asaas continuam bloqueados para reenvio)
+  const handleEnviarAsaasPorNota = async (numeroNota: string, gateway: "inter" = "inter") => {
+    const gatewayNome = "Banco Inter"
     if (!confirm(`Enviar boleto(s) da nota ${numeroNota} para o ${gatewayNome}?`)) {
       return
     }
@@ -363,7 +364,7 @@ export default function NotaFiscalPage() {
       if (boletosLocais.length === 0) {
         toast({
           title: "Aviso",
-          description: "Todos os boletos dessa nota já foram enviados ao Inter/Asaas.",
+          description: "Todos os boletos dessa nota já foram enviados ao banco.",
         })
         return
       }
@@ -372,7 +373,7 @@ export default function NotaFiscalPage() {
       let successCount = 0
       let ultimoErro = ""
       for (const b of boletosLocais) {
-        const res = await fetch(`/api/boletos/${b.id}/${gateway === "inter" ? "enviar-inter" : "enviar-asaas"}`, {
+        const res = await fetch(`/api/boletos/${b.id}/enviar-inter`, {
           method: "POST",
         })
         const result = await res.json()
@@ -1334,7 +1335,6 @@ export default function NotaFiscalPage() {
                                 return (
                                   <>
                                     <Button variant="outline" size="sm" className="border-orange-500 dark:border-orange-700 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 bg-transparent h-8 w-8 p-0" onClick={() => handleEnviarAsaasPorNota(notaNum, "inter")} disabled={enviando} title="Enviar para Banco Inter">{enviando && enviandoGateway === "inter" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}</Button>
-                                    <Button variant="outline" size="sm" className="border-teal-500 dark:border-teal-700 text-teal-600 dark:text-teal-400 hover:bg-teal-500/10 bg-transparent h-8 w-8 p-0" onClick={() => handleEnviarAsaasPorNota(notaNum, "asaas")} disabled={enviando} title="Enviar para Asaas">{enviando && enviandoGateway === "asaas" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button>
                                   </>
                                 )
                               }
@@ -1403,7 +1403,6 @@ export default function NotaFiscalPage() {
                                           return (
                                             <>
                                               <DropdownMenuItem onClick={() => handleEnviarAsaasPorNota(notaNum, "inter")} disabled={enviandoAsaasNota === notaNum}><Building2 className="h-4 w-4 mr-2 text-orange-500" />Enviar Inter</DropdownMenuItem>
-                                              <DropdownMenuItem onClick={() => handleEnviarAsaasPorNota(notaNum, "asaas")} disabled={enviandoAsaasNota === notaNum}><Send className="h-4 w-4 mr-2" />Enviar Asaas</DropdownMenuItem>
                                             </>
                                           )
                                         }
@@ -1564,7 +1563,6 @@ export default function NotaFiscalPage() {
                                        return (
                                          <>
                                            <Button variant="outline" size="sm" className="flex-1 text-xs text-orange-400 hover:bg-orange-955/20 border-orange-900/50" onClick={() => handleEnviarAsaasPorNota(notaNum, "inter")} disabled={enviando}>{enviando && enviandoGateway === "inter" ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Building2 className="h-3.5 w-3.5 mr-1" />} Enviar Inter</Button>
-                                           <Button variant="outline" size="sm" className="flex-1 text-xs text-teal-400 hover:bg-teal-955/20 border-teal-900/50" onClick={() => handleEnviarAsaasPorNota(notaNum, "asaas")} disabled={enviando}>{enviando && enviandoGateway === "asaas" ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Send className="h-3.5 w-3.5 mr-1" />} Enviar Asaas</Button>
                                          </>
                                        )
                                      }

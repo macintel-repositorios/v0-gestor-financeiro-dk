@@ -275,7 +275,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `${parcelas.length} boleto(s) criado(s)! Use o botão "Enviar para Asaas" para gerar o boleto bancário.`,
+      message: `${parcelas.length} boleto(s) criado(s)! Use o botão "Enviar para Banco Inter" para registrar o boleto.`,
     })
   } catch (error) {
     console.error("Erro ao criar boletos:", error)

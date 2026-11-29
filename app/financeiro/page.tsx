@@ -137,7 +137,6 @@ export default function FinanceiroPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [boletoParaExcluir, setBoletoParaExcluir] = useState<Boleto | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
-  const [enviandoParaAsaas, setEnviandoParaAsaas] = useState<number | null>(null)
   const [enviandoParaInter, setEnviandoParaInter] = useState<number | null>(null)
   const [valoresOcultos, setValoresOcultos] = useState(true)
   const [isMobile, setIsMobile] = useState(false)
@@ -246,7 +245,7 @@ export default function FinanceiroPage() {
     } else {
       toast({
         title: "PDF não disponível",
-        description: "Este boleto ainda não foi emitido no Asaas nem no Banco Inter.",
+        description: "Este boleto ainda não foi emitido no Banco Inter.",
         variant: "destructive",
       })
     }
@@ -338,47 +337,7 @@ export default function FinanceiroPage() {
     }
   }
 
-  // FUNCTION: Handle sending boleto to Asaas
-  const handleEnviarAsaas = async (boleto: Boleto) => {
-    if (
-      !confirm(`Enviar boleto ${boleto.numero} para o Asaas?\n\nIsso irá gerar o código de barras e linha digitável.`)
-    ) {
-      return
-    }
 
-    try {
-      setEnviandoParaAsaas(boleto.id)
-
-      const response = await fetch(`/api/boletos/${boleto.id}/enviar-asaas`, {
-        method: "POST",
-      })
-
-      const result = await response.json()
-
-      if (result.success) {
-        toast({
-          title: "Sucesso!",
-          description: `Boleto ${boleto.numero} enviado ao Asaas com sucesso!`,
-        })
-        await loadData()
-      } else {
-        toast({
-          title: "Erro",
-          description: result.message || "Erro ao enviar boleto ao Asaas",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      console.error("Erro ao enviar boleto ao Asaas:", error)
-      toast({
-        title: "Erro",
-        description: "Erro ao enviar boleto ao Asaas",
-        variant: "destructive",
-      })
-    } finally {
-      setEnviandoParaAsaas(null)
-    }
-  }
 
   const confirmarExclusao = async () => {
     if (!boletoParaExcluir) return
@@ -1001,7 +960,6 @@ export default function FinanceiroPage() {
                               const handleMarcarPagoClick = () => handleMarcarPago(boleto)
                               const handleEditarBoletoClick = () => handleEditarBoleto(boleto)
                               const handleExcluirBoletoClick = () => handleExcluirBoleto(boleto)
-                              const handleEnviarAsaasClick = () => handleEnviarAsaas(boleto)
                               const handleImprimirBoletoClick = () => handleImprimirBoleto(boleto)
 
                               return (
@@ -1016,13 +974,8 @@ export default function FinanceiroPage() {
                                       <>
                                         {!boletoEnviado(boleto) && !boleto.pdf_url && (
                                           <>
-                                            <Button variant="outline" size="sm" onClick={handleEnviarAsaasClick}
-                                              disabled={enviandoParaAsaas === boleto.id || enviandoParaInter === boleto.id}
-                                              className="border-teal-500 dark:border-teal-700 text-teal-600 dark:text-teal-400 hover:bg-teal-500/10 h-8 w-8 p-0" title="Enviar para Asaas">
-                                              {enviandoParaAsaas === boleto.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                                            </Button>
                                             <Button variant="outline" size="sm" onClick={() => handleEnviarInter(boleto)}
-                                              disabled={enviandoParaInter === boleto.id || enviandoParaAsaas === boleto.id}
+                                              disabled={enviandoParaInter === boleto.id}
                                               className="border-orange-500 dark:border-orange-700 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 h-8 w-8 p-0" title="Enviar para Banco Inter">
                                               {enviandoParaInter === boleto.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}
                                             </Button>
@@ -1067,10 +1020,7 @@ export default function FinanceiroPage() {
                                           <>
                                             {!boletoEnviado(boleto) && !boleto.pdf_url && (
                                               <>
-                                                <DropdownMenuItem onClick={handleEnviarAsaasClick} disabled={enviandoParaAsaas === boleto.id || enviandoParaInter === boleto.id}>
-                                                  <Send className="h-4 w-4 mr-2" />Enviar Asaas
-                                                </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => handleEnviarInter(boleto)} disabled={enviandoParaInter === boleto.id || enviandoParaAsaas === boleto.id}>
+                                                <DropdownMenuItem onClick={() => handleEnviarInter(boleto)} disabled={enviandoParaInter === boleto.id}>
                                                   <Building2 className="h-4 w-4 mr-2 text-orange-500" />Enviar Inter
                                                 </DropdownMenuItem>
                                               </>
@@ -1242,11 +1192,11 @@ export default function FinanceiroPage() {
                               {!(boleto.status === "pago" && boleto.data_pagamento) && (
                                 <>
                                   {!boletoEnviado(boleto) && (
-                                    <Button variant="outline" size="sm" onClick={() => handleEnviarAsaas(boleto)}
-                                      disabled={enviandoParaAsaas === boleto.id}
-                                      className="flex-1 text-xs border-teal-500 dark:border-teal-700 text-teal-600 dark:text-teal-400 hover:bg-teal-500/10 bg-card">
-                                      {enviandoParaAsaas === boleto.id ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Send className="h-3.5 w-3.5 mr-1" />}
-                                      Asaas
+                                    <Button variant="outline" size="sm" onClick={() => handleEnviarInter(boleto)}
+                                      disabled={enviandoParaInter === boleto.id}
+                                      className="flex-1 text-xs border-orange-500 dark:border-orange-700 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 bg-card">
+                                      {enviandoParaInter === boleto.id ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Building2 className="h-3.5 w-3.5 mr-1" />}
+                                      Inter
                                     </Button>
                                   )}
                                   {urlPdfBoleto(boleto) && (
