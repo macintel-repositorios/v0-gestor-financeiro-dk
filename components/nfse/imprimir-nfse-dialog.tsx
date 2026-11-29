@@ -169,6 +169,12 @@ export function ImprimirNfseDialog({ open, onOpenChange, notaId, comBoleto = fal
             allowTaint: true,
             logging: false,
             backgroundColor: "#ffffff", // JPEG não tem transparência
+            // Copia só o documento a imprimir: sem isto o html2canvas clona a página inteira
+            // (ex.: lista com centenas de notas) e leva ~10 s por captura
+            ignoreElements: (el: Element) => {
+              if (el === element || el.contains(element) || element.contains(el)) return false
+              return !["HEAD", "STYLE", "LINK", "META", "TITLE", "SCRIPT"].includes(el.tagName)
+            },
           })
 
           // JPEG de alta qualidade (era PNG): reduz muito o tamanho para envio por e-mail

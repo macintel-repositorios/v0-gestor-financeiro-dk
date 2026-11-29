@@ -121,6 +121,12 @@ export function OrdemServicoPrint({ ordemServico, itens, fotos, assinaturas, onC
             allowTaint: true,
             logging: false,
             backgroundColor: "#ffffff", // JPEG não tem transparência
+            // Copia só o documento a imprimir: sem isto o html2canvas clona a página inteira
+            // (ex.: lista com centenas de notas) e leva ~10 s por captura
+            ignoreElements: (el: Element) => {
+              if (el === element || el.contains(element) || element.contains(el)) return false
+              return !["HEAD", "STYLE", "LINK", "META", "TITLE", "SCRIPT"].includes(el.tagName)
+            },
           })
 
           // JPEG de alta qualidade: as fotos da OS em PNG deixavam o PDF com 20–30 MB.
