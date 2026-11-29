@@ -153,23 +153,30 @@ export function DanfeDialog({ open, onOpenChange, nfeId, comBoleto = false, nume
             useCORS: true,
             allowTaint: true,
             logging: false,
+            backgroundColor: "#ffffff", // JPEG não tem transparência
+            // Copia só o DANFE: sem isto o html2canvas clona a página inteira (lista de notas) e demora muito
+            ignoreElements: (el: Element) => {
+              if (el === element || el.contains(element) || element.contains(el)) return false
+              return !["HEAD", "STYLE", "LINK", "META", "TITLE", "SCRIPT"].includes(el.tagName)
+            },
           })
 
-          const imgData = canvas.toDataURL("image/png")
-          const pdf = new jsPDF("p", "mm", "a4")
+          // JPEG de alta qualidade (era PNG): reduz muito o tamanho para envio por e-mail
+          const imgData = canvas.toDataURL("image/jpeg", 0.9)
+          const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true })
           const imgWidth = 210
           const pageHeight = 295
           const imgHeight = (canvas.height * imgWidth) / canvas.width
           let heightLeft = imgHeight
           let position = 0
 
-          pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight)
+          pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, "danfe", "FAST")
           heightLeft -= pageHeight
 
           while (heightLeft >= 0) {
             position = heightLeft - imgHeight
             pdf.addPage()
-            pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight)
+            pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight, "danfe", "FAST")
             heightLeft -= pageHeight
           }
 
