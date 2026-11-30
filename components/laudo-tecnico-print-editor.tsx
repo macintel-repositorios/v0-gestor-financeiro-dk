@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -66,7 +66,7 @@ interface EquipamentoDanificado {
   codigo?: string
 }
 
-export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }: LaudoTecnicoPrintEditorProps) {
+export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, orcamento, itens }: LaudoTecnicoPrintEditorProps) {
   const [timbradoConfig, setTimbradoConfig] = useState<TimbradoConfig | null>(null)
   const [logoImpressao, setLogoImpressao] = useState<LogoConfig | null>(null)
   const [loading, setLoading] = useState(true)
@@ -78,6 +78,15 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
   const [analiseTecnica, setAnaliseTecnica] = useState("")
   const [conclusao, setConclusao] = useState("É necessário substituição dos equipamentos para normalização do sistema.")
   const [equipamentosDanificados, setEquipamentosDanificados] = useState<EquipamentoDanificado[]>([])
+  // Resumo livre dos equipamentos danificados (uma linha por equipamento), exibido após
+  // "...foi detectado danos nos seguintes equipamentos:"; a tabela detalhada continua vindo dos itens
+  const [equipamentosResumo, setEquipamentosResumo] = useState("")
+
+  // ── Laudo salvo no banco (um por orçamento): carrega ao abrir e salva automaticamente ──
+  const [laudoCarregado, setLaudoCarregado] = useState(false)
+  const [statusSalvo, setStatusSalvo] = useState<"" | "salvando" | "salvo" | "erro">("")
+  const ultimoSalvo = useRef("")
+  const laudoSalvoTemEquipamentos = useRef(false)
 
   // Preview
   const [showPreview, setShowPreview] = useState(false)
@@ -195,6 +204,7 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
 
   useEffect(() => {
     // Inicializar equipamentos a partir dos itens do orçamento
+    if (laudoSalvoTemEquipamentos.current) return
     if (itens && itens.length > 0) {
       const equipamentos = itens.map((item) => ({
         id: item.id || item.produto_id,
@@ -206,6 +216,92 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
       setEquipamentosDanificados(equipamentos)
     }
   }, [itens])
+
+  const montarPayload = () => ({
+    data_sinistro: dataSinistro,
+    relatorio,
+    equipamentos_resumo: equipamentosResumo,
+    analise_tecnica: analiseTecnica,
+    conclusao,
+    equipamentos: equipamentosDanificados,
+  })
+
+  const salvarLaudo = useCallback(
+    async (forcar = false) => {
+      if (!orcamento?.numero || !laudoCarregado) return
+      const payload = montarPayload()
+      const json = JSON.stringify(payload)
+      if (!forcar && json === ultimoSalvo.current) return
+      setStatusSalvo("salvando")
+      try {
+        const r = await fetch(`/api/orcamentos/${orcamento.numero}/laudo`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: json,
+          keepalive: true, // conclui mesmo se a tela for fechada em seguida
+        })
+        const res = await r.json().catch(() => ({ success: r.ok }))
+        if (!res.success) throw new Error(res.message)
+        ultimoSalvo.current = json
+        setStatusSalvo("salvo")
+      } catch {
+        setStatusSalvo("erro")
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [orcamento?.numero, laudoCarregado, dataSinistro, relatorio, equipamentosResumo, analiseTecnica, conclusao, equipamentosDanificados],
+  )
+
+  // Carrega o laudo salvo deste orçamento
+  useEffect(() => {
+    if (!open || !orcamento?.numero) return
+    let cancelado = false
+    setLaudoCarregado(false)
+    fetch(`/api/orcamentos/${orcamento.numero}/laudo`)
+      .then((r) => r.json())
+      .then((res) => {
+        if (cancelado) return
+        const l = res?.data
+        if (l) {
+          setDataSinistro(l.data_sinistro || "")
+          setRelatorio(l.relatorio || "")
+          setEquipamentosResumo(l.equipamentos_resumo || "")
+          setAnaliseTecnica(l.analise_tecnica || "")
+          if (l.conclusao) setConclusao(l.conclusao)
+          if (Array.isArray(l.equipamentos) && l.equipamentos.length > 0) {
+            laudoSalvoTemEquipamentos.current = true
+            setEquipamentosDanificados(l.equipamentos)
+          }
+          setStatusSalvo("salvo")
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelado) setLaudoCarregado(true)
+      })
+    return () => {
+      cancelado = true
+    }
+  }, [open, orcamento?.numero])
+
+  // Depois de carregar, registra o estado atual como "já salvo" (não regrava sem alteração)
+  useEffect(() => {
+    if (laudoCarregado) ultimoSalvo.current = JSON.stringify(montarPayload())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [laudoCarregado])
+
+  // Salvamento automático 1,5 s após parar de digitar
+  useEffect(() => {
+    if (!laudoCarregado) return
+    const t = setTimeout(() => salvarLaudo(), 1500)
+    return () => clearTimeout(t)
+  }, [salvarLaudo, laudoCarregado])
+
+  // Fechar a tela salva antes
+  const onOpenChange = (v: boolean) => {
+    if (!v) salvarLaudo()
+    onOpenChangeProp(v)
+  }
 
   const loadClienteCompleto = async () => {
     if (!orcamento?.cliente_id) return
@@ -277,6 +373,25 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
 
   const equipamentosSelecionados = equipamentosDanificados.filter(eq => eq.selecionado && eq.descricao.trim())
 
+  // Linhas do resumo: mantém a numeração digitada ("1. ..."); numera as linhas que não têm número
+  const linhasResumo = (() => {
+    let n = 0
+    return equipamentosResumo
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => {
+        const m = l.match(/^(\d+)\s*[.)-]\s*(.*)$/)
+        if (m) {
+          n = Number(m[1])
+          return `${m[1]}. ${m[2]}`
+        }
+        n += 1
+        return `${n}. ${l}`
+      })
+  })()
+  const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
   const handlePrint = () => {
     if (!dataSinistro) {
       toast({
@@ -291,6 +406,15 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
       toast({
         title: "Campo obrigatório",
         description: "Por favor, preencha o relatório do ocorrido.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (linhasResumo.length === 0) {
+      toast({
+        title: "Campo obrigatório",
+        description: "Por favor, descreva os equipamentos danificados.",
         variant: "destructive",
       })
       return
@@ -557,11 +681,9 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
 
             <!-- Lista numerada de equipamentos -->
             <div class="section">
-              <ol style="margin-left: 20px; font-size: 11px;">
-                ${equipamentosSelecionados.map((eq, index) => `
-                  <li style="margin-bottom: 5px;">${eq.descricao}</li>
-                `).join("")}
-              </ol>
+              <div style="margin-left: 12px; font-size: 11px;">
+                ${linhasResumo.map((l) => `<div style="margin-bottom: 5px;">${escapeHtml(l)}</div>`).join("")}
+              </div>
             </div>
 
             <div class="section">
@@ -673,6 +795,11 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
                 <SheetTitle className="text-white text-lg font-bold">Laudo Técnico para Seguradora</SheetTitle>
                 <SheetDescription className="text-zinc-400 text-xs">
                   Orçamento {orcamento.numero} - {orcamento.cliente_nome}
+                  {statusSalvo && (
+                    <span className={`ml-2 ${statusSalvo === "erro" ? "text-red-400" : "text-emerald-400"}`}>
+                      · {statusSalvo === "salvando" ? "Salvando..." : statusSalvo === "salvo" ? "Laudo salvo" : "Erro ao salvar"}
+                    </span>
+                  )}
                 </SheetDescription>
               </div>
             </div>
@@ -752,6 +879,24 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
                   </p>
                 </div>
 
+                {/* Equipamentos danificados (resumo livre) */}
+                <div className="space-y-2">
+                  <Label htmlFor="equipamentosResumo" className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4" />
+                    Equipamentos Danificados (resumo) *
+                  </Label>
+                  <Textarea
+                    id="equipamentosResumo"
+                    placeholder={"1. Central de Interfones CP 352 Intelbras, com CPU e fonte, com sete placas de ramais\n2. Sistema de Câmeras com queima de fontes e câmeras\n3. Queima de refletores na área comum"}
+                    value={equipamentosResumo}
+                    onChange={(e) => setEquipamentosResumo(e.target.value)}
+                    className="min-h-[110px]"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Uma linha por equipamento. Aparece após &quot;...foi detectado danos nos seguintes equipamentos:&quot;. Linhas sem número são numeradas automaticamente.
+                  </p>
+                </div>
+
                 {/* Análise Técnica */}
                 <div className="space-y-2">
                   <Label htmlFor="analiseTecnica" className="flex items-center gap-2">
@@ -775,7 +920,7 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
                 {/* Equipamentos Danificados */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-semibold">Equipamentos Danificados *</Label>
+                    <Label className="text-sm font-semibold">Equipamentos (tabela detalhada) *</Label>
                     <Button variant="outline" size="sm" onClick={adicionarEquipamento}>
                       Adicionar Equipamento
                     </Button>
@@ -901,15 +1046,15 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
                 </div>
 
                 {/* Lista de equipamentos */}
-                <ol className="ml-5 mb-4 text-[11px] list-decimal">
-                  {equipamentosSelecionados.length > 0 ? (
-                    equipamentosSelecionados.map((eq, index) => (
-                      <li key={eq.id} className="mb-1">{eq.descricao}</li>
+                <div className="ml-3 mb-4 text-[11px]">
+                  {linhasResumo.length > 0 ? (
+                    linhasResumo.map((l, i) => (
+                      <p key={i} className="mb-1">{l}</p>
                     ))
                   ) : (
-                    <li className="text-slate-400">[Selecione os equipamentos danificados]</li>
+                    <p className="text-slate-400">[Descreva os equipamentos danificados]</p>
                   )}
-                </ol>
+                </div>
 
                 <div className="text-[11px] leading-relaxed mb-4">
                   <p>Após análise dos itens danificados, a {timbradoConfig?.empresa_nome || "[empresa]"} declara que a(s) causa(s) para a(s) queima dos componentes do(s) equipamento(s) são:</p>
@@ -985,7 +1130,7 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange, orcamento, itens }
           </div>
           <div className="flex gap-3">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancelar
+              Fechar
             </Button>
             <Button
               onClick={handlePrint}
