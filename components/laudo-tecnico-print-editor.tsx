@@ -491,9 +491,9 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
             
             .header {
               text-align: center;
-              margin-bottom: 20px;
+              margin-bottom: 12px;
               border-bottom: 2px solid #000;
-              padding-bottom: 15px;
+              padding-bottom: 10px;
             }
             
             .logo {
@@ -510,8 +510,8 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
             }
             
             .destinatario {
-              margin-bottom: 20px;
-              padding: 10px;
+              margin-bottom: 12px;
+              padding: 8px 10px;
               background-color: #f5f5f5;
               border: 1px solid #ddd;
             }
@@ -535,14 +535,14 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
               font-size: 18px;
               font-weight: bold;
               text-align: center;
-              margin: 20px 0;
+              margin: 12px 0;
               text-transform: uppercase;
               border-bottom: 1px solid #000;
-              padding-bottom: 10px;
+              padding-bottom: 8px;
             }
             
             .section {
-              margin-bottom: 15px;
+              margin-bottom: 10px;
             }
             
             .section-title {
@@ -561,15 +561,16 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
             .equipamentos-table {
               width: 100%;
               border-collapse: collapse;
-              margin: 15px 0;
+              margin: 6px 0;
             }
             
             .equipamentos-table th,
             .equipamentos-table td {
               border: 1px solid #000;
-              padding: 8px;
+              padding: 3px 6px;
               text-align: left;
-              font-size: 10px;
+              font-size: 9px;
+              line-height: 1.25;
             }
             
             .equipamentos-table th {
@@ -583,25 +584,33 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
             }
             
             .conclusao {
-              margin-top: 20px;
-              padding: 10px;
+              margin-top: 10px;
+              padding: 8px 10px;
               background-color: #f9f9f9;
               border-left: 3px solid #000;
             }
             
             .assinatura {
-              margin-top: 40px;
+              margin-top: 14px;
               text-align: right;
+              page-break-inside: avoid;
             }
             
             .assinatura-data {
               font-size: 11px;
-              margin-bottom: 30px;
+              margin-bottom: 4px;
+            }
+            
+            /* Espaço livre para o selo da assinatura digital (ex.: Serpro, ~8 x 2,6 cm) */
+            .assinatura-espaco {
+              height: 30mm;
+              width: 90mm;
+              margin-left: auto;
             }
             
             .assinatura-linha {
               border-top: 1px solid #000;
-              width: 250px;
+              width: 90mm;
               margin-left: auto;
               padding-top: 5px;
               text-align: center;
@@ -610,7 +619,7 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
             
             .footer {
               margin-top: auto;
-              padding-top: 15px;
+              padding-top: 8px;
               border-top: 1px solid #000;
               text-align: center;
               font-size: 9px;
@@ -736,6 +745,7 @@ export function LaudoTecnicoPrintEditor({ open, onOpenChange: onOpenChangeProp, 
               <div class="assinatura-data">
                 ${timbradoConfig?.empresa_cidade || "São Paulo"}, ${formatDate(dataAtual)}
               </div>
+              <div class="assinatura-espaco"></div>
               <div class="assinatura-linha">
                 ${timbradoConfig?.empresa_nome || ""}
               </div>
