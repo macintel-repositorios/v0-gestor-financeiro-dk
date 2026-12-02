@@ -5,6 +5,12 @@ export const NS_NFSE = "http://www.sped.fazenda.gov.br/nfse"
 export const VERSAO_DPS = "1.01"
 export const COD_MUN_SAO_PAULO = "3550308"
 
+/** Subitens da LC 116 que exigem o grupo "informações da obra" na DPS (erro E0370 da Sefin) */
+export const CODIGOS_COM_OBRA = new Set([
+  "070201", "070202", "070401", "070501", "070502", "070601", "070602",
+  "070701", "070801", "071701", "071901", "141403", "141404",
+])
+
 export interface DadosDps {
   ambiente: "producao" | "homologacao"
   dhEmi: string // YYYY-MM-DDTHH:mm:ss-03:00
@@ -29,6 +35,8 @@ export interface DadosDps {
     nbs?: string | null // ex 1.2001.89.00
     descricao: string
     codMunPrestacao?: string
+    /** Endereço da obra (obrigatório para códigos de construção civil/instalação — CODIGOS_COM_OBRA) */
+    obra?: { cep?: string | null; logradouro?: string | null; numero?: string | null; bairro?: string | null } | null
   }
   valor: number
   valorTotTribMun?: number // Lei 12.741 (aprox.)
@@ -78,6 +86,13 @@ export function montarDps(d: DadosDps): { xml: string; id: string } {
       : ""
 
   const s = d.servico
+  // Grupo da obra: endereço onde o serviço foi executado (formato validado na Sefin em 01/12/2026)
+  const cepObra = so(s.obra?.cep)
+  const grupoObra =
+    CODIGOS_COM_OBRA.has(so(s.codTribNacional)) && cepObra.length === 8 && s.obra?.logradouro
+      ? `<obra><end><CEP>${cepObra}</CEP>${tag("xLgr", s.obra.logradouro)}${tag("nro", s.obra.numero || "S/N")}` +
+        `${tag("xBairro", s.obra.bairro || "-")}</end></obra>`
+      : ""
   // Leiaute da produção restrita (homologação) está à frente do da produção
   const novo = d.ambiente === "homologacao"
   const xml =
@@ -97,13 +112,15 @@ export function montarDps(d: DadosDps): { xml: string; id: string } {
     // Simples Nacional ME/EPP (opSimpNac 3), apuração pelo SN (1), sem regime especial (0)
     `<regTrib><opSimpNac>3</opSimpNac><regApTribSN>1</regApTribSN><regEspTrib>0</regEspTrib></regTrib></prest>` +
     `<toma>${docTomador}${tag("xNome", t.nome)}${endereco}${tag("email", t.email)}</toma>` +
+    // indDest: exigido pelo leiaute novo da produção restrita (0 = destinatário é o próprio tomador)
+    (novo ? `<indDest>0</indDest>` : "") +
     `<serv><locPrest><cLocPrestacao>${s.codMunPrestacao || cMunEmi}</cLocPrestacao></locPrest>` +
     `<cServ><cTribNac>${so(s.codTribNacional)}</cTribNac>${tag("cTribMun", so(s.codTribMunicipal))}` +
     // ordem do cNBS difere entre os leiautes: novo = antes da descrição; produção = depois (como na NFS-e nº 1 do portal)
     (novo
       ? `${tag("cNBS", so(s.nbs))}${tag("xDescServ", s.descricao.slice(0, 2000))}`
       : `${tag("xDescServ", s.descricao.slice(0, 2000))}${tag("cNBS", so(s.nbs))}`) +
-    `</cServ></serv>` +
+    `</cServ>${grupoObra}</serv>` +
     `<valores><vServPrest><vServ>${dec(d.valor)}</vServ></vServPrest>` +
     `<trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN></tribMun>` +
     `<tribFed><piscofins><CST>00</CST><vPis>0</vPis><vCofins>0</vCofins><tpRetPisCofins>0</tpRetPisCofins></piscofins></tribFed>` +

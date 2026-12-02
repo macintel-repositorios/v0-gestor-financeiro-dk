@@ -92,6 +92,8 @@ export async function emitirNfseNacional(connection: PoolConnection, body: any, 
       codTribMunicipal: fiscal.codigo_tributacao_municipal,
       nbs: fiscal.nbs,
       descricao: body.descricao_servico || config.descricao_servico || "Serviço prestado",
+      // Local da obra = endereço do tomador (usado só nos códigos de obra/instalação)
+      obra: { cep: body.tomador_cep, logradouro: body.tomador_endereco, numero: body.tomador_numero, bairro: body.tomador_bairro },
     },
     valor,
     percTotTribSN: aliquota * 100,
