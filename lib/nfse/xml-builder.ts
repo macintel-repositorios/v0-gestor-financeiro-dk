@@ -255,6 +255,11 @@ export function gerarXmlConsultaNfseRps(
 </PedidoConsultaNFe>`
 }
 
+// Gerar XML de consulta de NFS-e SP pelo número da nota (ChaveNFe) — precisa ser assinado (XMLDSIG)
+export function gerarXmlConsultaNfeNumero(prestadorCnpj: string, inscricaoMunicipal: string, numeroNfe: string | number): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><PedidoConsultaNFe xmlns="http://www.prefeitura.sp.gov.br/nfe"><Cabecalho xmlns="" Versao="1"><CPFCNPJRemetente><CNPJ>${prestadorCnpj}</CNPJ></CPFCNPJRemetente></Cabecalho><Detalhe xmlns=""><ChaveNFe><InscricaoPrestador>${inscricaoMunicipal}</InscricaoPrestador><NumeroNFe>${numeroNfe}</NumeroNFe></ChaveNFe></Detalhe></PedidoConsultaNFe>`
+}
+
 // Gerar XML de cancelamento de NFS-e SP
 // Conforme XSD PedidoCancelamentoNFe_v02:
 //   Cabecalho: CPFCNPJRemetente + transacao

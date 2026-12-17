@@ -785,39 +785,45 @@ export default function NotaFiscalPage() {
           }
         }
         
-        // Para NFS-e, manter o formato simplificado (XML proprio da prefeitura nao e armazenado completo)
+        // NFS-e: XML oficial de cada nota (nacional: Sefin; municipal: buscado na prefeitura).
+        // Uma nota → arquivo .xml; várias → ZIP com um arquivo por nota (igual à NF-e).
         if (nfsesAutorizadas.length > 0) {
-          let xmlContent = '<?xml version="1.0" encoding="UTF-8"?>\n'
-          xmlContent += '<NotasFiscaisServico>\n'
-          xmlContent += `  <DataExportacao>${new Date().toISOString()}</DataExportacao>\n`
-          xmlContent += `  <TotalNotas>${nfsesAutorizadas.length}</TotalNotas>\n`
-          xmlContent += '  <Notas>\n'
-          
-          for (const nota of nfsesAutorizadas) {
-            xmlContent += '    <NFS-e>\n'
-            xmlContent += `      <Numero>${nota.numero || nota.numero_nfse || ""}</Numero>\n`
-            xmlContent += `      <NumeroRPS>${nota.numero_rps || ""}</NumeroRPS>\n`
-            xmlContent += `      <SerieRPS>${nota.serie_rps || ""}</SerieRPS>\n`
-            xmlContent += `      <CodigoVerificacao>${nota.codigo_verificacao || ""}</CodigoVerificacao>\n`
-            xmlContent += `      <Tomador><![CDATA[${nota.tomador_razao_social || nota.cliente_nome || ""}]]></Tomador>\n`
-            xmlContent += `      <CpfCnpjTomador>${nota.tomador_cpf_cnpj || ""}</CpfCnpjTomador>\n`
-            xmlContent += `      <ValorServicos>${Number(nota.valor_servicos || nota.valor_total || 0).toFixed(2)}</ValorServicos>\n`
-            xmlContent += `      <DataEmissao>${nota.data_emissao || ""}</DataEmissao>\n`
-            xmlContent += `      <DescricaoServico><![CDATA[${nota.descricao_servico || ""}]]></DescricaoServico>\n`
-            xmlContent += '    </NFS-e>\n'
+          const ids = nfsesAutorizadas.map((n) => n.id)
+          const arquivos: { nomeArquivo: string; xml: string; numero: string; origem: string }[] = []
+          for (let k = 0; k < ids.length; k += 10) {
+            toast({ title: "Exportando XML das NFS-e...", description: `${Math.min(k + 10, ids.length)} de ${ids.length}` })
+            const r = await fetch("/api/nfse/exportar-xml", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ids: ids.slice(k, k + 10) }),
+            }).then((x) => x.json()).catch(() => null)
+            if (r?.success) arquivos.push(...r.data)
           }
-          
-          xmlContent += '  </Notas>\n'
-          xmlContent += '</NotasFiscaisServico>'
-          
-          const blob = new Blob([xmlContent], { type: "application/xml;charset=utf-8" })
-          const url = URL.createObjectURL(blob)
-          const link = document.createElement("a")
-          link.href = url
-          link.download = `NFSe_${new Date().toISOString().split('T')[0]}.xml`
-          link.click()
-          URL.revokeObjectURL(url)
-          xmlsExportados += nfsesAutorizadas.length
+          arquivos.sort((a, b) => (parseInt(a.numero.replace(/\D/g, "")) || 0) - (parseInt(b.numero.replace(/\D/g, "")) || 0))
+          const baixar = (blob: Blob, nome: string) => {
+            const url = URL.createObjectURL(blob)
+            const link = document.createElement("a")
+            link.href = url
+            link.download = nome
+            link.click()
+            URL.revokeObjectURL(url)
+          }
+          if (arquivos.length === 1) {
+            baixar(new Blob([arquivos[0].xml], { type: "application/xml;charset=utf-8" }), arquivos[0].nomeArquivo)
+          } else if (arquivos.length > 1) {
+            const JSZip = (await import("jszip")).default
+            const zip = new JSZip()
+            for (const a of arquivos) zip.file(a.nomeArquivo, a.xml)
+            baixar(await zip.generateAsync({ type: "blob" }), `NFSe_${new Date().toISOString().split("T")[0]}_${arquivos.length}notas.zip`)
+          }
+          const semOficial = arquivos.filter((a) => a.origem === "retorno_guardado").length
+          if (semOficial > 0) {
+            toast({
+              title: "Atenção",
+              description: `${semOficial} NFS-e municipal(is) sem XML oficial disponível na prefeitura: exportado o retorno do envio guardado no sistema.`,
+            })
+          }
+          xmlsExportados += arquivos.length
         }
         
         if (xmlsExportados > 0) {
